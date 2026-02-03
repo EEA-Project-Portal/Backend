@@ -1,0 +1,211 @@
+const Project = require("../models/Project");
+const ProjectRequest = require("../models/ProjectRequest");
+const User = require("../models/User");
+
+exports.addProject = async (req, res) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Only professors can add projects" });
+    }
+
+    const project = await Project.create({
+      title: req.body.title,
+      description: req.body.description,
+      materials: req.body.materials,
+      professor_id: req.user.id,
+    });
+
+    res.status(201).json(project);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.updateProject = async (req, res) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Only professors can update projects" });
+    }
+
+    const project = await Project.findByPk(req.params.id);
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    if (project.professor_id !== req.user.id) {
+      return res.status(403).json({ message: "Not authorized" });
+    }
+
+    await project.update({
+      title: req.body.title,
+      description: req.body.description,
+      materials: req.body.materials,
+    });
+
+    res.json({ message: "Project updated" });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.getAllProjects = async (req, res) => {
+  try {
+    const projects = await Project.findAll({
+      include: [
+        {
+          model: User,
+          as: "professor",
+          attributes: ["id", "name", "email", "department"],
+        },
+      ],
+    });
+
+    res.json(projects);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.getAllOwnedProjects = async (req, res) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Only professors can view their projects" });
+    }
+
+    const projects = await Project.findAll({
+      where: { professor_id: req.user.id },
+    });
+    res.json(projects);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.deleteProject = async (req, res) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Only professors can delete projects" });
+    }
+
+    const project = await Project.findByPk(req.params.id);
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    if (project.professor_id !== req.user.id) {
+      return res.status(403).json({ message: "Not authorized" });
+    }
+
+    await project.destroy();
+
+    await ProjectRequest.destroy({
+      where: { project_id: req.params.id },
+    });
+
+    res.json({ message: "Project deleted" });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.getApprovedStudents = async (req, res) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Only professors can view students" });
+    }
+
+    const project = await Project.findByPk(req.params.id);
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    if (project.professor_id !== req.user.id) {
+      return res.status(403).json({ message: "Not authorized" });
+    }
+
+    const students = await ProjectRequest.findAll({
+      where: { project_id: req.params.id, status: "approved" },
+      include: [
+        {
+          model: User,
+          as: "student",
+          attributes: ["id", "name", "email", "department", "rollNo", "cpi"],
+        },
+      ],
+    });
+
+    res.json(students);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.getPendingRequests = async (req, res) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Only professors can view requests" });
+    }
+
+    const project = await Project.findByPk(req.params.id);
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    if (project.professor_id !== req.user.id) {
+      return res.status(403).json({ message: "Not authorized" });
+    }
+
+    const requests = await ProjectRequest.findAll({
+      where: { project_id: req.params.id, status: "pending" },
+      include: [
+        {
+          model: User,
+          as: "student",
+          attributes: ["id", "name", "email", "department", "rollNo", "cpi"],
+        },
+      ],
+    });
+
+    res.json(requests);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.getApprovedProjects = async (req, res) => {
+  try {
+    if (req.user.role !== "student") {
+      return res.status(403).json({ message: "Students only" });
+    }
+
+    const p = await ProjectRequest.findAll({
+      where: { student_id: req.user.id, status: "approved" },
+      include: [{ model: Project }],
+    });
+
+    const projects = p.map((pr) => pr.Project);
+    
+    res.json(projects);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.getPendingProjects = async (req, res) => {
+  try {
+    if (req.user.role !== "student") {
+      return res.status(403).json({ message: "Students only" });
+    }
+
+    const p = await ProjectRequest.findAll({
+      where: { student_id: req.user.id, status: "pending" },
+      include: [{ model: Project }],
+    });
+
+    const projects = p.map((pr) => pr.Project);
+
+    res.json(projects);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
