@@ -14,9 +14,9 @@ exports.sendOtp = async (req, res) => {
       return res.status(400).json({ message: "Email is required" });
     }
 
-    if (!emailValidator(email)) {
-      return res.status(400).json({ message: "Only IITK emails are allowed" });
-    }
+    // if (!emailValidator(email)) {
+    //   return res.status(400).json({ message: "Only IITK emails are allowed" });
+    // }
 
     const existingUser = await User.findOne({ where: { email } });
     if (existingUser) {

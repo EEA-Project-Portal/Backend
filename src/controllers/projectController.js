@@ -8,6 +8,10 @@ exports.addProject = async (req, res) => {
       return res.status(403).json({ message: "Only professors can add projects" });
     }
 
+    if (!req.user.approved) {
+      return res.status(403).json({ message: "Professor not verified" });
+    }
+
     const project = await Project.create({
       title: req.body.title,
       description: req.body.description,
