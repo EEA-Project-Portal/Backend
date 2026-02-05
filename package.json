@@ -4,8 +4,8 @@
   "description": "",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "start": "set TZ=Asia/Kolkata && node src/server.js",
+    "dev": "set TZ=Asia/Kolkata && nodemon src/server.js"
   },
   "keywords": [],
   "author": "",

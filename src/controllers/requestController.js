@@ -33,8 +33,19 @@ exports.requestProject = async (req, res) => {
       where: { student_id: req.user.id },
     });
 
-    if (count >= 3) {
+    if (count >= 10) {
       return res.status(400).json({ message: "Maximum project limit reached" });
+    }
+
+    const project = await Project.findByPk(req.params.id);
+    if (project && project.req_deadline) {
+      const now = new Date();
+      if (now > project.req_deadline) {
+        return res.status(400).json({ message: "Request deadline has passed" });
+      }
+      if (project.canRequest === false) {
+        return res.status(400).json({ message: "Requests are no longer accepted for this project" });
+      }
     }
 
     await ProjectRequest.create({

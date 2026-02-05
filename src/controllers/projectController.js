@@ -15,6 +15,8 @@ exports.addProject = async (req, res) => {
     const project = await Project.create({
       title: req.body.title,
       description: req.body.description,
+      prereq: req.body.prereq,
+      req_deadline: req.body.req_deadline,
       materials: req.body.materials,
       professor_id: req.user.id,
     });
@@ -65,6 +67,114 @@ exports.getAllProjects = async (req, res) => {
     });
 
     res.json(projects);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.getAllPastProjects = async (req, res) => {
+  try {
+    const projects = await Project.findAll({
+      where: { done: true },
+      include: [
+        {
+          model: User,
+          as: "professor",
+          attributes: ["id", "name", "email", "department"],
+        },
+      ],
+    });
+    res.json(projects);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+//For Students
+
+exports.getPastProjectsByProfessor = async (req, res) => {
+  try {
+
+    if (req.user.role !== "student") {
+      return res.status(403).json({ message: "Students only" });
+    }
+
+    const projects = await Project.findAll({
+      where: { done: true, professor_id: req.params.professorId },
+      include: [
+        {
+          model: User,
+          as: "professor",
+          attributes: ["id", "name", "email", "department"],
+        },
+      ],
+    });
+    res.json(projects);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.getMyPastProjects = async (req, res) => {
+  try {
+    if (req.user.role !== "student") {
+      return res.status(403).json({ message: "Students only" });
+    }
+
+    const projectRequests = await ProjectRequest.findAll({
+      where: { student_id: req.user.id, status: "approved" },
+      include: [
+        {
+          model: Project,
+          attributes: ["id", "title", "description", "prereq", "req_deadline", "materials", "done"],
+        },
+      ],
+    });
+
+    const pastProjects = projectRequests.filter((pr) => pr.Project.done).map((pr) => pr.Project);
+
+    res.json(pastProjects);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+//For Professors
+
+exports.getMyOfferedPastProjects = async (req, res) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Only professors can view their projects" });
+    }
+
+    const projects = await Project.findAll({
+      where: { done: true, professor_id: req.user.id },
+    });
+    res.json(projects);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.getStudentPastProjects = async (req, res) => {
+  try {
+    if (req.user.role !== "professor") {
+      return res.status(403).json({ message: "Only professors can view student's past projects" });
+    }
+
+    const projectRequests = await ProjectRequest.findAll({
+      where: { status: "approved", student_id: req.params.studentId },
+      include: [
+        {
+          model: Project,
+          where: { done: true },
+        },
+      ],
+    });
+
+    const pastProjects = projectRequests.map((pr) => pr.Project);
+
+    res.json(pastProjects);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
