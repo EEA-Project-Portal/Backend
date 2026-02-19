@@ -1,5 +1,7 @@
 const User = require("../models/User");
 const Project = require("../models/Project");
+const { sendMail } = require("../utils/mailer");
+const { professorVerifiedTemplate, studentVerifiedTemplate } = require("../utils/emailTemplates");
 
 exports.getAllProfessors = async (req, res) => {
   const professors = await User.findAll({
@@ -32,16 +34,33 @@ exports.getUnapprovedStudents = async (req, res) => {
 exports.approveStudent = async (req, res) => {
   try {
     const student = await User.findByPk(req.params.id);
+
     if (!student || student.role !== "student") {
       return res.status(404).json({ message: "Student not found" });
     }
+
     student.approved = true;
     await student.save();
+
+    // Email (safe wrapped)
+    try {
+      await sendMail({
+        to: student.email,
+        subject: "You have been Verified",
+        html: studentVerifiedTemplate(student),
+      });
+    } catch (mailErr) {
+      console.error("Mail failed:", mailErr);
+    }
+
     res.json({ message: "Student approved" });
+
   } catch (err) {
+    console.error("Approve error:", err);
     res.status(500).json({ message: err.message });
   }
 };
+
 
 exports.getUnapprovedProfessors = async (req, res) => {
   try {
@@ -62,6 +81,13 @@ exports.approveProfessor = async (req, res) => {
       return res.status(404).json({ message: "Professor not found" });
     }
     professor.approved = true;
+
+    await sendMail({
+      to: professor.email,
+      subject: "You have been Verified",
+      html: professorVerifiedTemplate
+    })
+
     await professor.save();
     res.json({ message: "Professor approved" });
   } catch (err) {

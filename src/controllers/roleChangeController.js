@@ -2,6 +2,8 @@ const RoleChangeRequest = require("../models/RoleChangeRequest");
 const User = require("../models/User");
 const Project = require("../models/Project");
 const ProjectRequest = require("../models/ProjectRequest");
+const { sendMail } = require("../utils/mailer");
+const { roleChangeTemplate, roleChangeAccepted, roleChangeRejected } = require("../utils/emailTemplates");
 
 
 exports.requestRoleChange = async (req, res) => {
@@ -33,6 +35,14 @@ exports.requestRoleChange = async (req, res) => {
       requestedRole,
       reason,
     });
+
+    const user = await User.findByPk(req.user.id);
+
+    // await sendMail({
+    //   to: admin_mail,
+    //   subject: "New Role Change Request",
+    //   html: roleChangeTemplate(user),
+    // });
 
     res.json({ message: "Role change request submitted" });
   } catch (err) {
@@ -79,6 +89,12 @@ exports.approveRequest = async (req, res) => {
   request.status = "approved";
   await request.save();
 
+  await sendMail({
+    to: user.email,
+    subject: "Role Change Request Accepted",
+    html: roleChangeAccepted,
+  });
+
   await RoleChangeRequest.destroy({ where: { user_id: user.id, status: "approved" } });
 
   res.json({ message: "Role updated successfully" });
@@ -91,8 +107,16 @@ exports.rejectRequest = async (req, res) => {
     return res.status(404).json({ message: "Request not found" });
   }
 
+  const user = await User.findByPk(request.user_id);
+
   request.status = "rejected";
   await request.save();
+
+  await sendMail({
+    to: user.email,
+    subject: "Role Change Request Rejected",
+    html: roleChangeRejected,
+  });
 
   await RoleChangeRequest.destroy({ where: { user_id: request.user_id, status: "rejected" } });
 

@@ -1,6 +1,8 @@
 const ProjectRequest = require("../models/ProjectRequest");
 const Project = require("../models/Project");
 const User = require("../models/User");
+const { sendMail } = require("../utils/mailer");
+const { newProjectRequestTemplate, projectApprovedTemplate, projectRejectedTemplate } = require("../utils/emailTemplates");
 
 exports.requestProject = async (req, res) => {
   try {
@@ -48,10 +50,18 @@ exports.requestProject = async (req, res) => {
       }
     }
 
+    const professor = await User.findByPk(project.professor_id);
+
     await ProjectRequest.create({
       project_id: req.params.id,
       student_id: req.user.id,
       message: req.body.message,
+    });
+
+    await sendMail({
+      to: professor.email,
+      subject: "New Project Request",
+      html: newProjectRequestTemplate(student,project),
     });
 
     res.json({ message: "Project request sent" });
@@ -78,7 +88,16 @@ exports.approveRequest = async (req, res) => {
       return res.status(403).json({ message: "Not authorized" });
     }
 
+    const project = await Project.findByPk(request.project_id);
+    const student = await User.findByPk(request.student_id);
+
     await request.update({ status: "approved" });
+
+    await sendMail({
+      to: student.email,
+      subject: "Project Approved",
+      html: projectApprovedTemplate(project),
+    });
 
     res.json({ message: "Request approved" });
   } catch (err) {
@@ -104,7 +123,16 @@ exports.declineRequest = async (req, res) => {
       return res.status(403).json({ message: "Not authorized" });
     }
 
+    const project = await Project.findByPk(request.project_id);
+    const student = await User.findByPk(request.student_id);
+
     await request.destroy();
+
+    await sendMail({
+      to: student.email,
+      subject: "Project Request Rejected",
+      html: projectRejectedTemplate(project),
+    });
 
     res.json({ message: "Request declined" });
   } catch (err) {

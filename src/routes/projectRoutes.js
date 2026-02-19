@@ -8,7 +8,7 @@ router.get("/", authenticateToken, project.getAllProjects);
 
 router.get("/past-projects", authenticateToken, project.getAllPastProjects);
 
-router.get("/professor/past-projects/:professorId", authenticateToken, project.getPastProjectsByProfessor);
+router.get("/past-projects/:professorId", authenticateToken, isStudent, project.getPastProjectsByProfessor);
 router.get("/my-past-projects", authenticateToken, isStudent, project.getMyPastProjects);
 
 router.get("/professor/my-past-projects", authenticateToken, isProfessor, project.getMyOfferedPastProjects);
@@ -21,5 +21,9 @@ router.get("/approved-students/:id", authenticateToken, isProfessor, project.get
 router.get("/pending-requests/:id", authenticateToken, isProfessor, project.getPendingRequests);
 router.get("/approved", authenticateToken, isStudent, project.getApprovedProjects);
 router.get("/pending", authenticateToken, isStudent, project.getPendingProjects);
+
+router.post("/done/:id", authenticateToken, isProfessor, project.markProjectDone);
+router.post("/stop-requests/:id", authenticateToken, isProfessor, project.stopRequests);
+router.post("/start-requests/:id", authenticateToken, isProfessor, project.startRequests);
 
 module.exports = router;

@@ -13,6 +13,8 @@ app.use("/projects", require("./routes/projectRoutes"));
 app.use("/requests", require("./routes/requestRoutes"));
 app.use("/admin", require("./routes/adminRoutes"));
 app.use("/role-change", require("./routes/roleChangeRoutes"));
+app.use("/announcements", require("./routes/announcementRoutes"));
+
 
 sequelize.sync().then(() => {
   console.log("Database synced");

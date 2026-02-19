@@ -5,6 +5,7 @@ const Otp = require("../models/Otp");
 const sendOtp = require("../utils/sendOtp");
 const { Op } = require("sequelize");
 const emailValidator = require("../utils/emailValidator");
+const { studentVerificationTemplate, professorVerificatonTemplate } = require("../utils/emailTemplates");
 
 exports.sendOtp = async (req, res) => {
   try {
@@ -38,7 +39,7 @@ exports.sendOtp = async (req, res) => {
 
     await sendOtp(email, otp);
 
-    res.json({ message: "OTP sent successfully" });
+    res.json({ message: "OTP sent successfully", otp: otp });
   } catch (err) {
     console.error("SEND OTP ERROR:", err);
     res.status(500).json({ message: "Failed to send OTP" });
@@ -84,6 +85,12 @@ exports.verifyOtpAndRegister = async (req, res) => {
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
+
+    // await sendMail({
+    //   to: admin_mail,
+    //   subject: role === "student" ? "New Student Registered" : "New Professor Registered",
+    //   html: role === "student" ? studentVerificationTemplate(user) : professorVerificatonTemplate(user),
+    // });
 
     res.status(201).json({
       message: "Registration successful",

@@ -25,12 +25,26 @@ const User = sequelize.define("User", {
 
   rollNo: {
     type: DataTypes.STRING,
-    unique: true,
+    allowNull: true,
+  },
+
+  year: {
+    type: DataTypes.STRING,
     allowNull: true,
   },
   
   cpi: {
     type: DataTypes.DECIMAL(3, 2),
+    allowNull: true,
+  },
+
+  resume: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+
+  transcript: {
+    type: DataTypes.STRING,
     allowNull: true,
   },
 
