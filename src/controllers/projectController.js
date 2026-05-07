@@ -252,7 +252,7 @@ exports.getAllOwnedProjects = async (req, res) => {
     }
 
     const projects = await Project.findAll({
-      where: { professor_id: req.user.id },
+      where: { professor_id: req.user.id, done: false },
     });
     res.json(projects);
   } catch (err) {
